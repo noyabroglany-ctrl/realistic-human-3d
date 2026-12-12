@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realistic Human 3D Model</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0f0f13; color: #eee; font-family: system-ui, sans-serif; overflow: hidden; }
+    #info {
+      position: absolute; top: 16px; left: 16px; z-index: 10;
+      background: rgba(0,0,0,0.6); padding: 12px 16px; border-radius: 10px;
+      font-size: 14px; max-width: 320px; line-height: 1.4;
+    }
+    #info h1 { font-size: 16px; margin-bottom: 6px; }
+    #info a { color: #7dd3fc; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <h1>Realistic Human 3D (Placeholder)</h1>
+    <p>Bu ýönekeý Three.js humanoid. Hakyky realistik model üçin .glb / .gltf faýlyny goýup bilersiňiz.</p>
+    <p style="margin-top:8px"><a href="https://github.com/noyabroglany-ctrl/realistic-human-3d" target="_blank">GitHub repo</a></p>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f0f13);
+    scene.fog = new THREE.Fog(0x0f0f13, 8, 25);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.6, 4.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    // Lights
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1.2);
+    hemi.position.set(0, 20, 0);
+    scene.add(hemi);
+
+    const dir = new THREE.DirectionalLight(0xffffff, 1.5);
+    dir.position.set(5, 10, 7);
+    dir.castShadow = true;
+    dir.shadow.mapSize.set(1024, 1024);
+    scene.add(dir);
+
+    // Ground
+    const ground = new THREE.Mesh(
+      new THREE.CircleGeometry(6, 64),
+      new THREE.MeshStandardMaterial({ color: 0x1a1a22, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // === Simple realistic-looking humanoid ===
+    const skin = new THREE.MeshStandardMaterial({ color: 0xd4a574, roughness: 0.55, metalness: 0.05 });
+    const shirt = new THREE.MeshStandardMaterial({ color: 0x2c5282, roughness: 0.7 });
+    const pants = new THREE.MeshStandardMaterial({ color: 0x1a202c, roughness: 0.8 });
+    const hair = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.9 });
+
+    const group = new THREE.Group();
+
+    // Legs
+    const legGeo = new THREE.CylinderGeometry(0.12, 0.11, 0.85, 16);
+    const leftLeg = new THREE.Mesh(legGeo, pants);
+    leftLeg.position.set(-0.18, 0.425, 0);
+    leftLeg.castShadow = true;
+    group.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(legGeo, pants);
+    rightLeg.position.set(0.18, 0.425, 0);
+    rightLeg.castShadow = true;
+    group.add(rightLeg);
+
+    // Torso
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.7, 16), shirt);
+    torso.position.y = 1.15;
+    torso.castShadow = true;
+    group.add(torso);
+
+    // Head
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 32), skin);
+    head.position.y = 1.75;
+    head.castShadow = true;
+    group.add(head);
+
+    // Hair (simple)
+    const hairMesh = new THREE.Mesh(new THREE.SphereGeometry(0.23, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
+    hairMesh.position.y = 1.82;
+    hairMesh.castShadow = true;
+    group.add(hairMesh);
+
+    // Arms
+    const armGeo = new THREE.CylinderGeometry(0.07, 0.06, 0.7, 12);
+    const leftArm = new THREE.Mesh(armGeo, skin);
+    leftArm.position.set(-0.42, 1.25, 0);
+    leftArm.rotation.z = 0.25;
+    leftArm.castShadow = true;
+    group.add(leftArm);
+
+    const rightArm = new THREE.Mesh(armGeo, skin);
+    rightArm.position.set(0.42, 1.25, 0);
+    rightArm.rotation.z = -0.25;
+    rightArm.castShadow = true;
+    group.add(rightArm);
+
+    // Hands
+    const handGeo = new THREE.SphereGeometry(0.07, 12, 12);
+    const leftHand = new THREE.Mesh(handGeo, skin);
+    leftHand.position.set(-0.52, 0.9, 0);
+    leftHand.castShadow = true;
+    group.add(leftHand);
+
+    const rightHand = new THREE.Mesh(handGeo, skin);
+    rightHand.position.set(0.52, 0.9, 0);
+    rightHand.castShadow = true;
+    group.add(rightHand);
+
+    scene.add(group);
+
+    // Controls
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.1, 0);
+    controls.enableDamping = true;
+    controls.minDistance = 2;
+    controls.maxDistance = 12;
+
+    // Animate
+    function animate() {
+      requestAnimationFrame(animate);
+      group.rotation.y += 0.004;
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
